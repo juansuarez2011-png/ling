@@ -1,0 +1,131 @@
+
+
+
+
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SYNTRO SIG - Campo</title>
+    <style>
+        :root { --bg: #e0e5ec; --shadow: #a3b1c6; --light: #ffffff; --accent: #2e7d32; }
+        body { font-family: -apple-system, sans-serif; background-color: var(--bg); display: flex; justify-content: center; padding: 20px; margin: 0; }
+        .card { width: 100%; max-width: 420px; background: var(--bg); padding: 30px; border-radius: 40px; box-shadow: 20px 20px 60px var(--shadow), -20px -20px 60px var(--light); text-align: center; }
+        .logo img { max-width: 180px; margin-bottom: 15px; }
+        .gps-status { width: 100%; padding: 18px; margin-bottom: 20px; border: none; border-radius: 20px; background: #f0f3f7; color: #d32f2f; font-weight: bold; cursor: pointer; box-shadow: inset 4px 4px 8px var(--shadow), inset -4px -4px 8px var(--light); }
+        .active { color: #2e7d32 !important; box-shadow: 4px 4px 10px var(--shadow) !important; }
+        .form-group { text-align: left; margin-bottom: 15px; }
+        label { display: block; margin: 0 0 5px 12px; font-size: 0.8rem; color: #555; font-weight: bold; }
+        input, textarea { width: 100%; padding: 15px; border: none; border-radius: 18px; background: var(--bg); box-shadow: inset 5px 5px 10px var(--shadow), inset -5px -5px 10px var(--light); box-sizing: border-box; font-size: 16px; outline: none; }
+        .btn-enviar { width: 100%; padding: 20px; border: none; border-radius: 25px; background: var(--accent); color: white; font-weight: bold; font-size: 1.1rem; cursor: pointer; margin-top: 10px; }
+        .footer { margin-top: 25px; font-size: 0.7rem; color: #888; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="logo"><img src="https://i.postimg.cc/8Ck10bfv/syntro.png" alt="Syntro Academy"></div>
+    <button id="gps-status" class="gps-status" onclick="vincularGPS()">📍 PASO 1: VINCULAR GPS</button>
+    
+    <div id="ubicacion-container" style="margin-bottom: 15px; font-size: 0.85rem; color: #333; text-align:left; padding: 0 5px;">
+        <strong>Ubicación:</strong> 
+        <span id="ubicacion-texto" style="color:#999;">Aún no vinculada</span>
+    </div>
+    
+    <div class="form-group">
+        <label>Especialista</label>
+        <input type="text" id="remitente" placeholder="Escribe tu nombre">
+    </div>
+    
+    <div class="form-group">
+        <label>Finca</label>
+        <input type="text" id="finca" placeholder="Nombre de la finca">
+    </div>
+    
+    <div class="form-group">
+        <label>Cantidad</label>
+        <input type="number" id="cantidad" placeholder="Número total">
+    </div>
+    
+    <div class="form-group">
+        <label>Notas</label>
+        <textarea id="notas" rows="2" placeholder="Detalles técnicos..."></textarea>
+    </div>
+    
+    <button class="btn-enviar" onclick="enviar()">🚀 ENVIAR REPORTE</button>
+    <div class="footer">ING. JUAN SUÁREZ - SYNTRO ACADEMY © 2026</div>
+</div>
+<script>
+    // RECUERDA: Generar una nueva URL de Implementación en Google Apps Script
+    const URL_GOOGLE = "https://script.google.com/macros/s/AKfycbycxGY66od6ip66KzU2k3fGJwCWPthli6VeYkrhd8oolGfdFIXj_0M9_t5Y7YzX6neE/exec";
+    const TELEFONO_WA = "584123372660"; // Tu número aquí
+    let coordenadas = "";
+    function vincularGPS() {
+        const boton = document.getElementById('gps-status');
+        const ubicacionTexto = document.getElementById('ubicacion-texto');
+        if (!navigator.geolocation) {
+            alert("Tu navegador no soporta GPS (geolocalización).");
+            ubicacionTexto.textContent = "No disponible en este dispositivo";
+            ubicacionTexto.style.color = "#d32f2f";
+            return;
+        }
+        boton.innerText = "⏳ OBTENIENDO GPS...";
+        boton.classList.remove("active");
+        navigator.geolocation.getCurrentPosition(
+            p => {
+                const lat = p.coords.latitude.toFixed(6);
+                const lng = p.coords.longitude.toFixed(6);
+                coordenadas = `https://www.google.com/maps?q=${lat},${lng}`;
+                boton.innerText = "✅ GPS LISTO";
+                boton.classList.add("active");
+                ubicacionTexto.innerHTML = `
+                    <span style="color:#2e7d32;">Lat: ${lat}, Lng: ${lng}</span>
+                    &nbsp;-&nbsp;
+                    <a href="${coordenadas}" target="_blank" style="color:#1565c0; text-decoration:none;">Ver en mapa</a>
+                `;
+            },
+            err => {
+                console.error(err);
+                let mensaje = "No se pudo obtener la ubicación.";
+                if (err.code === 1) mensaje = "Permiso de ubicación denegado. Activa el GPS y acepta la solicitud.";
+                if (err.code === 2) mensaje = "La señal de GPS no está disponible en este momento.";
+                if (err.code === 3) mensaje = "Tiempo de espera agotado al obtener el GPS.";
+                alert(mensaje);
+                boton.innerText = "📍 INTENTAR DE NUEVO";
+                ubicacionTexto.textContent = "Error al obtener ubicación";
+                ubicacionTexto.style.color = "#d32f2f";
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 15000,
+                maximumAge: 0
+            }
+        );
+    }
+    function enviar() {
+        const d = {
+            remitente: document.getElementById('remitente').value,
+            finca: document.getElementById('finca').value,
+            cantidad: document.getElementById('cantidad').value,
+            notas: document.getElementById('notas').value,
+            ubicacion: coordenadas
+        };
+        if (!d.remitente || !coordenadas) {
+            alert("Captura el GPS e ingresa tu nombre de especialista.");
+            return;
+        }
+        // Envío a Google Sheets
+        fetch(URL_GOOGLE, { 
+            method: 'POST', 
+            mode: 'no-cors', 
+            body: new URLSearchParams(d) 
+        });
+        
+        // Envío a WhatsApp con tu número
+        const msg = `*REGISTRO SYNTRO*%0A👤*Especialista:* ${d.remitente}%0A🏡*Finca:* ${d.finca}%0A📍*Mapa:* ${coordenadas}`;
+        window.open(`https://api.whatsapp.com/send?phone=${TELEFONO_WA}&text=${msg}`, '_blank');
+    }
+</script>
+</body>
+</html>
